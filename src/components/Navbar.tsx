@@ -25,7 +25,7 @@ export default function Navbar() {
 
   return (
     <header className="w-full border-b border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
         <Link
           href="/"
           className="text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-50"

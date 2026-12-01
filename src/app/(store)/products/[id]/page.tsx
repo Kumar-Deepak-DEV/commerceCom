@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import BackButton from "@/components/BackButton";
 
 export default async function ProductDetailsPage({
@@ -10,11 +9,8 @@ export default async function ProductDetailsPage({
   const { id } = await params;
 
   return (
-    <div className="min-h-screen bg-zinc-50 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
-      <Navbar />
-
-      <main className="mx-auto max-w-3xl px-6 py-10">
-        <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+    <div>
+      <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
           Dynamic Route: /products/[id]
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight">Product Details</h1>
@@ -42,7 +38,6 @@ export default async function ProductDetailsPage({
             </Link>
           </div>
         </div>
-      </main>
     </div>
   );
 }

@@ -1,12 +1,8 @@
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-zinc-50 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
-      <Navbar />
-
-      <main className="mx-auto max-w-xl px-6 py-12">
+    <div className="mx-auto max-w-xl px-6 py-12">
         <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
           Route Group: (account) &bull; URL: /login
         </p>
@@ -39,7 +35,6 @@ export default function LoginPage() {
             </Link>
           </div>
         </div>
-      </main>
     </div>
   );
 }

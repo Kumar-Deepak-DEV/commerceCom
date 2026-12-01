@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 
 const routeLinks = [
   {
@@ -53,10 +52,7 @@ const routeLinks = [
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-zinc-50 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
-      <Navbar />
-
-      <main className="mx-auto max-w-5xl px-6 py-12">
+    <div className="mx-auto max-w-6xl px-6 py-12">
         <section className="mb-10 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
             Next.js App Router
@@ -116,7 +112,6 @@ export default function Home() {
             </section>
           ))}
         </div>
-      </main>
-    </div>
+      </div>
   );
 }

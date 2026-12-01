@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 
 const sampleStorePaths = [
   "/store",
@@ -16,10 +15,7 @@ export default async function StoreOptionalCatchAllPage({
   const hasSegments = Boolean(slug && slug.length > 0);
 
   return (
-    <div className="min-h-screen bg-zinc-50 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
-      <Navbar />
-
-      <main className="mx-auto max-w-4xl px-6 py-10">
+    <div className="mx-auto max-w-4xl px-6 py-10">
         <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
           Optional Catch-All Route: /store/[[...slug]]
         </p>
@@ -73,7 +69,6 @@ export default async function StoreOptionalCatchAllPage({
             </div>
           </div>
         </section>
-      </main>
     </div>
   );
 }

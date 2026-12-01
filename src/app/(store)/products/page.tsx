@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 
 function getQueryParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -28,11 +27,8 @@ export default async function ProductsPage({
   const sort = getQueryParam(resolvedSearchParams.sort);
 
   return (
-    <div className="min-h-screen bg-zinc-50 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
-      <Navbar />
-
-      <main className="mx-auto max-w-4xl px-6 py-10">
-        <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+    <div>
+      <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
           Route Group: (store) &bull; URL: /products
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight">Products Catalog</h1>
@@ -102,7 +98,6 @@ export default async function ProductsPage({
             ))}
           </div>
         </section>
-      </main>
     </div>
   );
 }

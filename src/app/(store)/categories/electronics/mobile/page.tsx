@@ -1,12 +1,8 @@
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 
 export default function MobileCategoryPage() {
   return (
-    <div className="min-h-screen bg-zinc-50 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
-      <Navbar />
-
-      <main className="mx-auto max-w-4xl px-6 py-10">
+    <div className="mx-auto max-w-4xl px-6 py-10">
         <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-sm text-zinc-500">
           <Link href="/categories" className="hover:underline">
             Categories
@@ -41,7 +37,6 @@ export default function MobileCategoryPage() {
             &larr; Back to Electronics
           </Link>
         </div>
-      </main>
     </div>
   );
 }

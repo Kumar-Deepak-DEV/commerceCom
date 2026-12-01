@@ -1,12 +1,8 @@
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-zinc-50 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
-      <Navbar />
-
-      <main className="mx-auto max-w-3xl px-6 py-10">
+    <div className="mx-auto max-w-3xl px-6 py-10">
         <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
           Route Group: (support) &bull; URL: /terms
         </p>
@@ -47,7 +43,6 @@ export default function TermsPage() {
             </p>
           </section>
         </div>
-      </main>
     </div>
   );
 }
