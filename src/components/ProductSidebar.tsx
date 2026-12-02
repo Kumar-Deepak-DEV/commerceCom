@@ -8,42 +8,51 @@ const sidebarSections = [
     title: "Products",
     items: [
       { label: "All Products", href: "/products" },
-      { label: "Product 101", href: "/products/101" },
-      { label: "Product 202", href: "/products/202" },
-      { label: "Wireless Headphones", href: "/products/wireless-headphones" },
-      { label: "Laptop Pro", href: "/products/laptop-pro" },
+      { label: "Product #7 (HDMI)", href: "/products/7" },
+      { label: "Product #124 (Mobile)", href: "/products/124" },
+      { label: "Product #101", href: "/products/101" },
+      { label: "Missing Product (404)", href: "/products/999999" },
     ],
   },
   {
     title: "Categories",
     items: [
       { label: "All Categories", href: "/categories" },
-      { label: "Electronics", href: "/categories/electronics" },
-      { label: "Shop Electronics", href: "/shop/electronics" },
+      { label: "Electronics", href: "/products?category=Electronics" },
+      { label: "Kitchen", href: "/products?category=Kitchen" },
     ],
   },
   {
     title: "Subcategories",
     items: [
-      { label: "Mobile Electronics", href: "/categories/electronics/mobile" },
-      { label: "Shop Mobile", href: "/shop/electronics/mobile" },
-      { label: "Android Devices", href: "/shop/electronics/mobile/android" },
+      {
+        label: "Electronics / Mobile",
+        href: "/products?category=Electronics&subCategory=mobile",
+      },
+      {
+        label: "Electronics / Laptops",
+        href: "/products?category=Electronics&subCategory=laptops",
+      },
+      {
+        label: "Electronics / Chargers",
+        href: "/products?category=Electronics&subCategory=chargers",
+      },
     ],
   },
   {
     title: "Brands",
     items: [
+      { label: "Anker", href: "/products?search=anker" },
+      { label: "Spigen", href: "/products?search=spigen" },
       { label: "Apple", href: "/products?search=apple" },
-      { label: "Samsung", href: "/products?search=samsung" },
-      { label: "Sony", href: "/products?search=sony" },
     ],
   },
   {
     title: "Quick Filters",
     items: [
       { label: "Price: Low to High", href: "/products?sort=price-asc" },
-      { label: "Newest Arrivals", href: "/products?sort=newest" },
-      { label: "Search Laptops", href: "/products?search=laptop&page=1" },
+      { label: "Top Rated", href: "/products?sort=rating" },
+      { label: "Page 2", href: "/products?page=2" },
     ],
   },
 ] as const;

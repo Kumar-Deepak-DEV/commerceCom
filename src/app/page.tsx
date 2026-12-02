@@ -7,10 +7,10 @@ const routeLinks = [
       { label: "Products Catalog", href: "/products", description: "Static route & search parameters" },
       {
         label: "Products Filtered",
-        href: "/products?search=headphones&page=2&sort=price-asc",
-        description: "Test search, page & sort query params",
+        href: "/products?category=Electronics&subCategory=mobile",
+        description: "ISR + Client-side filtering",
       },
-      { label: "Product #101 Details", href: "/products/101", description: "Dynamic [id] route" },
+      { label: "Product #7 Details", href: "/products/7", description: "SSG + ISR via Express API" },
       { label: "Categories", href: "/categories", description: "Nested category root" },
       {
         label: "Electronics Category",
@@ -42,8 +42,10 @@ const routeLinks = [
   {
     group: "Support & Account Routes — (support) & (account)",
     items: [
+      { label: "About Us", href: "/about", description: "Static rendering" },
       { label: "Contact Us", href: "/contact", description: "Static route & programmatic navigation" },
       { label: "Terms & Conditions", href: "/terms", description: "Static legal route" },
+      { label: "Account", href: "/account", description: "Dynamic rendering (headers/cookies)" },
       { label: "Dashboard (Redirects)", href: "/dashboard", description: "Server-side redirect to /login" },
       { label: "Login Page", href: "/login", description: "Redirect destination" },
     ],

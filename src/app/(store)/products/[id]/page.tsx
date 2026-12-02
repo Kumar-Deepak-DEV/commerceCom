@@ -1,11 +1,34 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import AddToCartButton from "@/components/AddToCartButton";
 import BackButton from "@/components/BackButton";
 import CollapsibleDetails from "@/components/CollapsibleDetails";
 import QuantitySelector from "@/components/QuantitySelector";
+import RelatedProducts from "@/components/RelatedProducts";
+import RelatedProductsFallback from "@/components/RelatedProductsFallback";
 import VariantSelector from "@/components/VariantSelector";
-import { getProductById } from "@/data/products";
+import { fetchProductById, fetchProducts, getServerTimestamp } from "@/lib/api";
+
+export const revalidate = 60;
+
+/**
+ * Pre-generate a selected set of product detail pages at build time (SSG + ISR).
+ */
+export async function generateStaticParams() {
+  const [featured, electronics] = await Promise.all([
+    fetchProducts({ limit: 5 }, 60),
+    fetchProducts({ category: "Electronics", limit: 3 }, 60),
+  ]);
+
+  const ids = new Set<string>(["7", "101", "124", "202"]);
+  for (const product of [...featured.products, ...electronics.products]) {
+    ids.add(product.id);
+  }
+
+  return Array.from(ids).map((id) => ({ id }));
+}
 
 export default async function ProductDetailsPage({
   params,
@@ -13,17 +36,25 @@ export default async function ProductDetailsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const product = getProductById(id);
+  const product = await fetchProductById(id, 60);
+
+  if (!product) {
+    notFound();
+  }
+
+  const renderedAt = getServerTimestamp();
 
   return (
     <div className="space-y-8">
       <div>
         <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
-          Dynamic Route: /products/[id] &bull; ID: {product.id}
+          SSG + ISR (60s) &bull; /products/[id] &bull; ID: {product.id} &bull; Generated at:{" "}
+          {renderedAt}
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight">{product.name}</h1>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          {product.brand} &bull; {product.category} &bull; ★{" "}
+          {product.brand} &bull; {product.category}
+          {product.subCategory ? ` / ${product.subCategory}` : ""} &bull; ★{" "}
           {product.rating.toFixed(1)} / 5.0
         </p>
       </div>
@@ -42,7 +73,7 @@ export default async function ProductDetailsPage({
                 width={600}
                 height={400}
                 unoptimized
-                className="h-56 w-full object-cover"
+                className="h-72 w-full object-cover"
               />
             </div>
           ))}
@@ -110,7 +141,10 @@ export default async function ProductDetailsPage({
           </div>
           <div>
             <dt className="text-xs font-mono uppercase text-zinc-500">Category</dt>
-            <dd className="mt-1 font-semibold">{product.category}</dd>
+            <dd className="mt-1 font-semibold">
+              {product.category}
+              {product.subCategory ? ` / ${product.subCategory}` : ""}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-mono uppercase text-zinc-500">Rating</dt>
@@ -126,6 +160,14 @@ export default async function ProductDetailsPage({
           </div>
         </dl>
       </CollapsibleDetails>
+
+      {/* Independent slower section streamed behind a Suspense boundary */}
+      <Suspense fallback={<RelatedProductsFallback />}>
+        <RelatedProducts
+          category={product.category}
+          currentProductId={product.id}
+        />
+      </Suspense>
     </div>
   );
 }
