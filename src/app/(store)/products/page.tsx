@@ -8,8 +8,8 @@ export default async function ProductsPage() {
   const renderedAt = getServerTimestamp();
 
   const [generalData, electronicsData] = await Promise.all([
-    fetchProducts({ limit: 48 }, 60),
-    fetchProducts({ category: "Electronics", limit: 36 }, 60),
+    fetchProducts({ limit: 48 }),
+    fetchProducts({ category: "Electronics", limit: 36 }),
   ]);
 
   const seenIds = new Set<string>();
@@ -30,8 +30,8 @@ export default async function ProductsPage() {
         <h1 className="mt-2 text-3xl font-bold tracking-tight">Products Catalog</h1>
         <p className="mt-2 text-zinc-600 dark:text-zinc-400">
           Initial products are fetched on the server via ISR (60-second revalidation)
-          from the Express API ({generalData.pagination.total} total products), with
-          interactive client-side filtering and search below.
+          from MongoDB ({generalData.pagination.total} total products), with
+          interactive client-side filtering, search, and Route Handler refresh below.
         </p>
       </div>
 

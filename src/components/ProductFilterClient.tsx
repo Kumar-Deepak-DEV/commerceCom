@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import type { Product } from "@/types/product";
+import type { Product, ProductsApiResponse } from "@/types/product";
 
 interface ProductFilterClientProps {
   initialProducts: Product[];
@@ -30,6 +30,12 @@ export default function ProductFilterClient({
   initialSort = "",
   initialPage = 1,
 }: ProductFilterClientProps) {
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [totalCount, setTotalCount] = useState<number>(totalCatalogCount);
+  const [apiLoading, setApiLoading] = useState(false);
+  const [apiFeedback, setApiFeedback] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
+
   const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState(initialCategory);
   const [subCategory, setSubCategory] = useState(initialSubCategory);
@@ -37,29 +43,29 @@ export default function ProductFilterClient({
   const [page, setPage] = useState(initialPage);
 
   const categories = useMemo(() => {
-    const unique = new Set(initialProducts.map((p) => p.category).filter(Boolean));
+    const unique = new Set(products.map((p) => p.category).filter(Boolean));
     return Array.from(unique).sort();
-  }, [initialProducts]);
+  }, [products]);
 
   const subCategories = useMemo(() => {
     const normalizedCat = category.trim().toLowerCase();
     const scoped = normalizedCat
-      ? initialProducts.filter(
+      ? products.filter(
           (p) => (p.category || "").toLowerCase() === normalizedCat
         )
-      : initialProducts;
+      : products;
     const unique = new Set(
       scoped.map((p) => p.subCategory).filter((val): val is string => Boolean(val))
     );
     return Array.from(unique).sort();
-  }, [initialProducts, category]);
+  }, [products, category]);
 
   const filteredProducts = useMemo(() => {
     const normalizedCat = category.trim().toLowerCase();
     const normalizedSub = subCategory.trim().toLowerCase();
     const normalizedSearch = search.trim().toLowerCase();
 
-    let result = initialProducts.filter((product) => {
+    let result = products.filter((product) => {
       if (normalizedCat && product.category.toLowerCase() !== normalizedCat) {
         return false;
       }
@@ -96,7 +102,7 @@ export default function ProductFilterClient({
     }
 
     return result;
-  }, [initialProducts, category, subCategory, search, sort]);
+  }, [products, category, subCategory, search, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -105,12 +111,51 @@ export default function ProductFilterClient({
     safePage * ITEMS_PER_PAGE
   );
 
+  const handleSyncFromApi = async () => {
+    setApiLoading(true);
+    setApiError(null);
+    setApiFeedback(null);
+
+    try {
+      const params = new URLSearchParams({ limit: "60" });
+      if (category.trim()) {
+        params.set("category", category.trim());
+      }
+      const response = await fetch(`/api/products?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const payload = (await response.json()) as ProductsApiResponse & {
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setApiError(payload.error || `Failed to refresh catalog (HTTP ${response.status}).`);
+        return;
+      }
+
+      setProducts(payload.products);
+      setTotalCount(payload.pagination.total);
+      setPage(1);
+      setApiFeedback(
+        `Loaded ${payload.products.length} products from GET /api/products.`
+      );
+    } catch {
+      setApiError("Network error while calling GET /api/products.");
+    } finally {
+      setApiLoading(false);
+    }
+  };
+
   const handleReset = () => {
     setSearch("");
     setCategory("");
     setSubCategory("");
     setSort("");
     setPage(1);
+    setProducts(initialProducts);
+    setTotalCount(totalCatalogCount);
+    setApiFeedback(null);
+    setApiError(null);
   };
 
   return (
@@ -120,14 +165,35 @@ export default function ProductFilterClient({
           <h2 className="text-lg font-semibold">
             Filter &amp; Search Products (Client-Side)
           </h2>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="text-xs font-medium text-zinc-600 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-          >
-            Clear Filters
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={apiLoading}
+              onClick={handleSyncFromApi}
+              className="rounded-lg border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              {apiLoading ? "Refreshing..." : "Refresh via GET /api/products"}
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="text-xs font-medium text-zinc-600 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Clear Filters
+            </button>
+          </div>
         </div>
+
+        {apiFeedback && (
+          <p role="status" className="mt-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            {apiFeedback}
+          </p>
+        )}
+        {apiError && (
+          <p role="alert" className="mt-3 text-xs font-medium text-red-600 dark:text-red-400">
+            {apiError}
+          </p>
+        )}
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
@@ -240,7 +306,7 @@ export default function ProductFilterClient({
             Showing {paginatedProducts.length} of {filteredProducts.length} loaded products
           </h2>
           <span className="text-xs text-zinc-500 dark:text-zinc-400">
-            Total in Express catalog: {totalCatalogCount} &bull; Page {safePage} / {totalPages}
+            Total in MongoDB catalog: {totalCount} &bull; Page {safePage} / {totalPages}
           </span>
         </div>
 

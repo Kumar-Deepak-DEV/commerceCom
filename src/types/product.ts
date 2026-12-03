@@ -20,6 +20,8 @@ export interface Product {
   images: string[];
   stock: number;
   variants: ProductVariant[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface PaginationInfo {

@@ -10,7 +10,9 @@ const routeLinks = [
         href: "/products?category=Electronics&subCategory=mobile",
         description: "ISR + Client-side filtering",
       },
-      { label: "Product #7 Details", href: "/products/7", description: "SSG + ISR via Express API" },
+      { label: "Product #7 Details", href: "/products/7", description: "SSG + ISR via MongoDB" },
+      { label: "Admin Console", href: "/admin", description: "Server Actions & REST API CRUD" },
+      { label: "Add Product", href: "/admin/products/new", description: "React Hook Form + Zod + Server Action" },
       { label: "Categories", href: "/categories", description: "Nested category root" },
       {
         label: "Electronics Category",

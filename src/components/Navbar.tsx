@@ -7,6 +7,7 @@ const navItems = [
   { label: "Home", href: "/" },
   { label: "Products", href: "/products" },
   { label: "Categories", href: "/categories" },
+  { label: "Admin", href: "/admin" },
   { label: "Contact", href: "/contact" },
 ] as const;
 

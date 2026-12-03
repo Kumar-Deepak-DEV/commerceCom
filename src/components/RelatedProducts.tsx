@@ -16,7 +16,7 @@ export default async function RelatedProducts({
 }: RelatedProductsProps) {
   await new Promise((resolve) => setTimeout(resolve, 600));
 
-  const data = await fetchProducts({ category, limit: 4 }, 60);
+  const data = await fetchProducts({ category, limit: 4 });
   const related = data.products
     .filter((item) => item.id !== currentProductId)
     .slice(0, 3);

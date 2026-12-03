@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import AddToCartButton from "@/components/AddToCartButton";
 import BackButton from "@/components/BackButton";
 import CollapsibleDetails from "@/components/CollapsibleDetails";
+import ProductApiRefresh from "@/components/ProductApiRefresh";
 import QuantitySelector from "@/components/QuantitySelector";
 import RelatedProducts from "@/components/RelatedProducts";
 import RelatedProductsFallback from "@/components/RelatedProductsFallback";
@@ -18,8 +19,8 @@ export const revalidate = 60;
  */
 export async function generateStaticParams() {
   const [featured, electronics] = await Promise.all([
-    fetchProducts({ limit: 5 }, 60),
-    fetchProducts({ category: "Electronics", limit: 3 }, 60),
+    fetchProducts({ limit: 5 }),
+    fetchProducts({ category: "Electronics", limit: 3 }),
   ]);
 
   const ids = new Set<string>(["7", "101", "124", "202"]);
@@ -36,7 +37,7 @@ export default async function ProductDetailsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const product = await fetchProductById(id, 60);
+  const product = await fetchProductById(id);
 
   if (!product) {
     notFound();
@@ -114,6 +115,12 @@ export default async function ProductDetailsPage({
                 stock={product.stock}
               />
             </div>
+
+            <ProductApiRefresh
+              productId={product.id}
+              initialPrice={product.price}
+              initialStock={product.stock}
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
@@ -123,6 +130,12 @@ export default async function ProductDetailsPage({
               className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
             >
               All Products
+            </Link>
+            <Link
+              href={`/admin/products/${product.id}/edit`}
+              className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              Edit / Delete in Admin
             </Link>
           </div>
         </div>

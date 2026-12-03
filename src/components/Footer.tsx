@@ -4,6 +4,7 @@ const footerLinks = [
   { label: "Home", href: "/" },
   { label: "Products", href: "/products" },
   { label: "Categories", href: "/categories" },
+  { label: "Admin", href: "/admin" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
   { label: "Terms", href: "/terms" },
