@@ -6,7 +6,7 @@ import { useFormStatus } from "react-dom";
 import {
   type ProductActionState,
   updateProductAction,
-} from "@/app/admin/actions";
+} from "@/actions/product.actions";
 import type { Product } from "@/types/product";
 
 interface EditProductFormProps {
@@ -20,7 +20,7 @@ function SaveProductSubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="rounded-lg bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+      className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
     >
       {pending ? "Saving Changes..." : "Save Changes"}
     </button>
@@ -64,13 +64,11 @@ export default function EditProductForm({ product }: EditProductFormProps) {
   return (
     <form
       action={formAction}
-      className="space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+      className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-950"
     >
-      <div className="border-b border-zinc-200 pb-4 dark:border-zinc-800">
-        <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-          Edit Product #{product.id}
-        </h2>
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+      <div className="border-b border-slate-200 pb-4 dark:border-slate-800">
+        <h2 className="text-lg font-semibold">Edit Product #{product.id}</h2>
+        <p className="mt-1 text-xs text-slate-500">
           Submitted values are validated on the server before updating MongoDB.
         </p>
       </div>
@@ -90,7 +88,7 @@ export default function EditProductForm({ product }: EditProductFormProps) {
       )}
 
       {isPending && (
-        <p role="status" className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+        <p role="status" className="text-xs font-medium text-slate-500">
           Updating product record in MongoDB...
         </p>
       )}
@@ -99,7 +97,7 @@ export default function EditProductForm({ product }: EditProductFormProps) {
         <div className="sm:col-span-2">
           <label
             htmlFor="edit-product-name"
-            className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
+            className="mb-1.5 block text-sm font-medium"
           >
             Product Name <span className="text-red-600">*</span>
           </label>
@@ -113,14 +111,10 @@ export default function EditProductForm({ product }: EditProductFormProps) {
             defaultValue={values.name}
             aria-invalid={Boolean(nameError)}
             aria-describedby={nameError ? "edit-name-error" : undefined}
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-400"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
           {nameError && (
-            <p
-              id="edit-name-error"
-              role="alert"
-              className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
-            >
+            <p id="edit-name-error" role="alert" className="mt-1.5 text-xs text-red-600">
               {nameError}
             </p>
           )}
@@ -129,7 +123,7 @@ export default function EditProductForm({ product }: EditProductFormProps) {
         <div className="sm:col-span-2">
           <label
             htmlFor="edit-product-description"
-            className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
+            className="mb-1.5 block text-sm font-medium"
           >
             Description
           </label>
@@ -143,13 +137,13 @@ export default function EditProductForm({ product }: EditProductFormProps) {
             aria-describedby={
               descriptionError ? "edit-description-error" : undefined
             }
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-400"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
           {descriptionError && (
             <p
               id="edit-description-error"
               role="alert"
-              className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+              className="mt-1.5 text-xs text-red-600"
             >
               {descriptionError}
             </p>
@@ -159,7 +153,7 @@ export default function EditProductForm({ product }: EditProductFormProps) {
         <div>
           <label
             htmlFor="edit-product-price"
-            className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
+            className="mb-1.5 block text-sm font-medium"
           >
             Price (USD) <span className="text-red-600">*</span>
           </label>
@@ -173,14 +167,10 @@ export default function EditProductForm({ product }: EditProductFormProps) {
             defaultValue={values.price}
             aria-invalid={Boolean(priceError)}
             aria-describedby={priceError ? "edit-price-error" : undefined}
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-400"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
           {priceError && (
-            <p
-              id="edit-price-error"
-              role="alert"
-              className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
-            >
+            <p id="edit-price-error" role="alert" className="mt-1.5 text-xs text-red-600">
               {priceError}
             </p>
           )}
@@ -189,7 +179,7 @@ export default function EditProductForm({ product }: EditProductFormProps) {
         <div>
           <label
             htmlFor="edit-product-stock"
-            className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
+            className="mb-1.5 block text-sm font-medium"
           >
             Stock Quantity <span className="text-red-600">*</span>
           </label>
@@ -203,14 +193,10 @@ export default function EditProductForm({ product }: EditProductFormProps) {
             defaultValue={values.stock}
             aria-invalid={Boolean(stockError)}
             aria-describedby={stockError ? "edit-stock-error" : undefined}
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-400"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
           {stockError && (
-            <p
-              id="edit-stock-error"
-              role="alert"
-              className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
-            >
+            <p id="edit-stock-error" role="alert" className="mt-1.5 text-xs text-red-600">
               {stockError}
             </p>
           )}
@@ -219,7 +205,7 @@ export default function EditProductForm({ product }: EditProductFormProps) {
         <div>
           <label
             htmlFor="edit-product-category"
-            className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
+            className="mb-1.5 block text-sm font-medium"
           >
             Category <span className="text-red-600">*</span>
           </label>
@@ -232,13 +218,13 @@ export default function EditProductForm({ product }: EditProductFormProps) {
             defaultValue={values.category}
             aria-invalid={Boolean(categoryError)}
             aria-describedby={categoryError ? "edit-category-error" : undefined}
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-400"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
           {categoryError && (
             <p
               id="edit-category-error"
               role="alert"
-              className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+              className="mt-1.5 text-xs text-red-600"
             >
               {categoryError}
             </p>
@@ -247,8 +233,60 @@ export default function EditProductForm({ product }: EditProductFormProps) {
 
         <div>
           <label
+            htmlFor="edit-product-subCategory"
+            className="mb-1.5 block text-sm font-medium"
+          >
+            Subcategory
+          </label>
+          <input
+            id="edit-product-subCategory"
+            name="subCategory"
+            type="text"
+            maxLength={80}
+            defaultValue={product.subCategory ?? ""}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="edit-product-brand"
+            className="mb-1.5 block text-sm font-medium"
+          >
+            Brand
+          </label>
+          <input
+            id="edit-product-brand"
+            name="brand"
+            type="text"
+            maxLength={80}
+            defaultValue={product.brand}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="edit-product-isActive"
+            className="mb-1.5 block text-sm font-medium"
+          >
+            Listing Status
+          </label>
+          <select
+            id="edit-product-isActive"
+            name="isActive"
+            defaultValue={product.isActive !== false ? "true" : "false"}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          >
+            <option value="true">Active (Visible on Storefront)</option>
+            <option value="false">Inactive (Archived)</option>
+          </select>
+        </div>
+
+        <div className="sm:col-span-2">
+          <label
             htmlFor="edit-product-imageUrl"
-            className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
+            className="mb-1.5 block text-sm font-medium"
           >
             Image URL
           </label>
@@ -259,13 +297,13 @@ export default function EditProductForm({ product }: EditProductFormProps) {
             defaultValue={values.imageUrl}
             aria-invalid={Boolean(imageUrlError)}
             aria-describedby={imageUrlError ? "edit-imageUrl-error" : undefined}
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-400"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
           {imageUrlError && (
             <p
               id="edit-imageUrl-error"
               role="alert"
-              className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+              className="mt-1.5 text-xs text-red-600"
             >
               {imageUrlError}
             </p>
@@ -273,12 +311,12 @@ export default function EditProductForm({ product }: EditProductFormProps) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
         <Link
-          href="/admin"
-          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          href="/admin/products"
+          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
-          Back to Admin
+          Back to Products
         </Link>
 
         <SaveProductSubmitButton />

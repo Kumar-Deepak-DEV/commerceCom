@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import {
   type DeleteActionState,
   deleteProductAction,
-} from "@/app/admin/actions";
+} from "@/actions/product.actions";
 
 interface DeleteProductButtonProps {
   productId: string;

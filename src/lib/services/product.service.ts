@@ -5,16 +5,27 @@ import type {
   ProductApiInput,
   ProductPatchInput,
 } from "@/lib/validations/product.schema";
+import OrderModel from "@/models/Order";
 import ProductModel, { type IProductVariant } from "@/models/Product";
 import type { Product, ProductsApiResponse } from "@/types/product";
 
 export interface ProductQueryParams {
+  ids?: string[];
   category?: string;
   subCategory?: string;
+  brand?: string;
+  minPrice?: number;
+  maxPrice?: number;
   search?: string;
   sort?: string;
   page?: number;
   limit?: number;
+  includeInactive?: boolean;
+}
+
+export interface CatalogFacets {
+  categories: { name: string; count: number; subCategories: string[] }[];
+  brands: string[];
 }
 
 interface RawLeanProduct {
@@ -31,6 +42,7 @@ interface RawLeanProduct {
   images?: string[];
   stock?: number;
   variants?: IProductVariant[];
+  isActive?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
 }
@@ -48,7 +60,7 @@ function slugify(name: string): string {
   return `${base || "product"}-${Date.now().toString(36)}`;
 }
 
-function serializeProduct(doc: RawLeanProduct): Product {
+export function serializeProduct(doc: RawLeanProduct): Product {
   const images =
     Array.isArray(doc.images) && doc.images.length > 0
       ? doc.images.filter((img) => typeof img === "string" && img.trim() !== "")
@@ -73,17 +85,18 @@ function serializeProduct(doc: RawLeanProduct): Product {
     brand: doc.brand || "CommerceCom",
     category: doc.category || "General",
     subCategory: doc.subCategory || undefined,
-    rating: Number(doc.rating ?? 4.5),
+    rating: Number(doc.rating ?? 0),
     reviewCount: Number(doc.numReviews ?? 0),
     images: images.length > 0 ? images : ["/images/smartphone.svg"],
     stock: Number(doc.stock ?? 0),
     variants,
+    isActive: doc.isActive !== false,
     createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : undefined,
     updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : undefined,
   };
 }
 
-function buildLookupQuery(id: string): Record<string, unknown> {
+export function buildProductLookupQuery(id: string): Record<string, unknown> {
   const trimmed = id.trim();
   if (mongoose.Types.ObjectId.isValid(trimmed)) {
     return { _id: trimmed };
@@ -98,14 +111,24 @@ function buildLookupQuery(id: string): Record<string, unknown> {
 }
 
 /**
- * List products from MongoDB with optional category, subcategory, search, sort, and pagination.
+ * List products from MongoDB with filtering, sorting, and pagination.
  */
 export async function listProducts(
   params: ProductQueryParams = {}
 ): Promise<ProductsApiResponse> {
   await connectToDatabase();
 
-  const filter: Record<string, unknown> = { isActive: { $ne: false } };
+  const filter: Record<string, unknown> = params.includeInactive
+    ? {}
+    : { isActive: { $ne: false } };
+
+  if (params.ids && params.ids.length > 0) {
+    const validObjectIds = params.ids
+      .map((id) => id.trim())
+      .filter((id) => mongoose.Types.ObjectId.isValid(id))
+      .map((id) => new mongoose.Types.ObjectId(id));
+    filter._id = { $in: validObjectIds };
+  }
 
   if (params.category && params.category.trim()) {
     filter.category = {
@@ -119,6 +142,24 @@ export async function listProducts(
       $regex: `^${escapeRegex(params.subCategory.trim())}$`,
       $options: "i",
     };
+  }
+
+  if (params.brand && params.brand.trim()) {
+    filter.brand = {
+      $regex: `^${escapeRegex(params.brand.trim())}$`,
+      $options: "i",
+    };
+  }
+
+  const priceFilter: Record<string, number> = {};
+  if (typeof params.minPrice === "number" && Number.isFinite(params.minPrice)) {
+    priceFilter.$gte = params.minPrice;
+  }
+  if (typeof params.maxPrice === "number" && Number.isFinite(params.maxPrice)) {
+    priceFilter.$lte = params.maxPrice;
+  }
+  if (Object.keys(priceFilter).length > 0) {
+    filter.price = priceFilter;
   }
 
   if (params.search && params.search.trim()) {
@@ -139,6 +180,8 @@ export async function listProducts(
     sortStage = { price: -1, _id: -1 };
   } else if (params.sort === "rating") {
     sortStage = { rating: -1, _id: -1 };
+  } else if (params.sort === "newest") {
+    sortStage = { createdAt: -1, _id: -1 };
   }
 
   const page =
@@ -148,7 +191,7 @@ export async function listProducts(
   const limit =
     typeof params.limit === "number" && Number.isFinite(params.limit) && params.limit > 0
       ? Math.min(Math.floor(params.limit), 200)
-      : 48;
+      : 24;
 
   const skip = (page - 1) * limit;
 
@@ -173,14 +216,63 @@ export async function listProducts(
 }
 
 /**
+ * Retrieve distinct active categories, subcategories, and top brands from MongoDB.
+ */
+export async function getCatalogFacets(): Promise<CatalogFacets> {
+  await connectToDatabase();
+
+  const [categoryAgg, brandDocs] = await Promise.all([
+    ProductModel.aggregate<{
+      _id: string;
+      count: number;
+      subCategories: string[];
+    }>([
+      { $match: { isActive: { $ne: false } } },
+      {
+        $group: {
+          _id: "$category",
+          count: { $sum: 1 },
+          subCategories: { $addToSet: "$subCategory" },
+        },
+      },
+      { $sort: { count: -1, _id: 1 } },
+    ]),
+    ProductModel.distinct<string>("brand", { isActive: { $ne: false } }),
+  ]);
+
+  const categories = categoryAgg
+    .filter((entry) => Boolean(entry._id))
+    .map((entry) => ({
+      name: entry._id,
+      count: entry.count,
+      subCategories: entry.subCategories.filter(Boolean).sort(),
+    }));
+
+  const brands = brandDocs
+    .map((b) => String(b))
+    .filter(Boolean)
+    .sort()
+    .slice(0, 30);
+
+  return { categories, brands };
+}
+
+/**
  * Find a single product by MongoDB ObjectId, slug, or legacy numeric ID.
  */
-export async function getProductById(id: string): Promise<Product | null> {
+export async function getProductById(
+  id: string,
+  options: { includeInactive?: boolean } = {}
+): Promise<Product | null> {
   if (!id || !id.trim()) return null;
 
   await connectToDatabase();
-  const doc = await ProductModel.findOne(buildLookupQuery(id)).lean<RawLeanProduct | null>();
+  const lookup = buildProductLookupQuery(id);
+  const query = options.includeInactive
+    ? lookup
+    : { ...lookup, isActive: { $ne: false } };
 
+  const doc = await ProductModel.findOne(query).lean<RawLeanProduct | null>();
   return doc ? serializeProduct(doc) : null;
 }
 
@@ -190,7 +282,11 @@ export async function getProductById(id: string): Promise<Product | null> {
 export async function createProduct(input: ProductApiInput): Promise<Product> {
   await connectToDatabase();
 
-  const imageUrl = input.imageUrl?.trim() || "/images/smartphone.svg";
+  const cleanedImages =
+    input.images && input.images.length > 0
+      ? input.images.map((u) => u.trim()).filter(Boolean)
+      : [input.imageUrl?.trim() || "/images/smartphone.svg"];
+
   const stock = input.stock ?? 0;
 
   const created = await ProductModel.create({
@@ -200,8 +296,9 @@ export async function createProduct(input: ProductApiInput): Promise<Product> {
     price: input.price,
     stock,
     category: input.category?.trim() || "General",
+    subCategory: input.subCategory?.trim() || "",
     brand: input.brand?.trim() || "CommerceCom",
-    images: [imageUrl],
+    images: cleanedImages.length > 0 ? cleanedImages : ["/images/smartphone.svg"],
     variants: [
       {
         id: `${Date.now().toString(36)}-std`,
@@ -211,14 +308,16 @@ export async function createProduct(input: ProductApiInput): Promise<Product> {
         stock,
       },
     ],
-    isActive: true,
+    rating: 0,
+    numReviews: 0,
+    isActive: input.isActive !== false,
   });
 
   return serializeProduct(created.toObject() as RawLeanProduct);
 }
 
 /**
- * Replace an existing product's editable fields in MongoDB (PUT / Edit form).
+ * Replace an existing product's editable fields in MongoDB.
  */
 export async function replaceProduct(
   id: string,
@@ -228,7 +327,7 @@ export async function replaceProduct(
 
   await connectToDatabase();
 
-  const existing = await ProductModel.findOne(buildLookupQuery(id));
+  const existing = await ProductModel.findOne(buildProductLookupQuery(id));
   if (!existing) {
     return null;
   }
@@ -238,18 +337,29 @@ export async function replaceProduct(
   existing.price = input.price;
   existing.stock = input.stock ?? 0;
   existing.category = input.category?.trim() || "General";
+  if (input.subCategory !== undefined) {
+    existing.subCategory = input.subCategory.trim();
+  }
   if (input.brand?.trim()) {
     existing.brand = input.brand.trim();
   }
-  const imageUrl = input.imageUrl?.trim() || "/images/smartphone.svg";
-  existing.images = [imageUrl];
+  if (input.isActive !== undefined) {
+    existing.isActive = input.isActive;
+  }
+  if (input.images && input.images.length > 0) {
+    const cleaned = input.images.map((u) => u.trim()).filter(Boolean);
+    existing.images = cleaned.length > 0 ? cleaned : ["/images/smartphone.svg"];
+  } else {
+    const imageUrl = input.imageUrl?.trim() || "/images/smartphone.svg";
+    existing.images = [imageUrl];
+  }
 
   const saved = await existing.save();
   return serializeProduct(saved.toObject() as RawLeanProduct);
 }
 
 /**
- * Partially update only the supplied fields of an existing product in MongoDB (PATCH).
+ * Partially update only the supplied fields of an existing product in MongoDB.
  */
 export async function patchProduct(
   id: string,
@@ -259,7 +369,7 @@ export async function patchProduct(
 
   await connectToDatabase();
 
-  const existing = await ProductModel.findOne(buildLookupQuery(id));
+  const existing = await ProductModel.findOne(buildProductLookupQuery(id));
   if (!existing) {
     return null;
   }
@@ -269,8 +379,13 @@ export async function patchProduct(
   if (input.price !== undefined) existing.price = input.price;
   if (input.stock !== undefined) existing.stock = input.stock;
   if (input.category !== undefined) existing.category = input.category.trim();
+  if (input.subCategory !== undefined) existing.subCategory = input.subCategory.trim();
   if (input.brand !== undefined) existing.brand = input.brand.trim();
-  if (input.imageUrl !== undefined) {
+  if (input.isActive !== undefined) existing.isActive = input.isActive;
+  if (input.images !== undefined && input.images.length > 0) {
+    const cleaned = input.images.map((u) => u.trim()).filter(Boolean);
+    existing.images = cleaned.length > 0 ? cleaned : ["/images/smartphone.svg"];
+  } else if (input.imageUrl !== undefined) {
     const trimmedUrl = input.imageUrl.trim();
     existing.images = [trimmedUrl || "/images/smartphone.svg"];
   }
@@ -280,19 +395,31 @@ export async function patchProduct(
 }
 
 /**
- * Delete a product from MongoDB by ID, slug, or legacy ID.
+ * Delete a product from MongoDB.
+ * Uses soft delete (isActive: false) when the product is referenced by existing orders.
  */
-export async function deleteProduct(id: string): Promise<boolean> {
-  if (!id || !id.trim()) return false;
+export async function deleteProduct(
+  id: string
+): Promise<{ deleted: boolean; softDeleted: boolean }> {
+  if (!id || !id.trim()) return { deleted: false, softDeleted: false };
 
   await connectToDatabase();
-  const deleted = await ProductModel.findOneAndDelete(buildLookupQuery(id));
-  return Boolean(deleted);
+  const existing = await ProductModel.findOne(buildProductLookupQuery(id));
+  if (!existing) {
+    return { deleted: false, softDeleted: false };
+  }
+
+  const hasOrders = await OrderModel.exists({ "items.product": existing._id });
+  if (hasOrders) {
+    existing.isActive = false;
+    await existing.save();
+    return { deleted: true, softDeleted: true };
+  }
+
+  await ProductModel.deleteOne({ _id: existing._id });
+  return { deleted: true, softDeleted: false };
 }
 
-/**
- * Cached product listing query for ISR Server Components (60s + tag 'products').
- */
 export const getCachedProducts = unstable_cache(
   async (params: ProductQueryParams = {}) => listProducts(params),
   ["products-list"],
@@ -302,12 +429,18 @@ export const getCachedProducts = unstable_cache(
   }
 );
 
-/**
- * Cached single product query for SSG + ISR Server Components (60s + tag 'products').
- */
 export const getCachedProductById = unstable_cache(
   async (id: string) => getProductById(id),
   ["product-detail"],
+  {
+    revalidate: 60,
+    tags: ["products"],
+  }
+);
+
+export const getCachedCatalogFacets = unstable_cache(
+  async () => getCatalogFacets(),
+  ["catalog-facets"],
   {
     revalidate: 60,
     tags: ["products"],

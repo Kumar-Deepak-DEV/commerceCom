@@ -1,25 +1,59 @@
 import { Suspense } from "react";
-import ProductFilterBridge from "@/components/ProductFilterBridge";
-import { fetchProducts, getServerTimestamp } from "@/lib/api";
+import ProductFilterClient from "@/components/ProductFilterClient";
+import { getServerTimestamp } from "@/lib/api";
+import {
+  getCachedCatalogFacets,
+  getCachedProducts,
+} from "@/lib/services/product.service";
 
 export const revalidate = 60;
 
-export default async function ProductsPage() {
+interface ProductsPageProps {
+  searchParams: Promise<{
+    category?: string;
+    subCategory?: string;
+    subcategory?: string;
+    brand?: string;
+    minPrice?: string;
+    maxPrice?: string;
+    search?: string;
+    sort?: string;
+    page?: string;
+  }>;
+}
+
+export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+  const params = await searchParams;
   const renderedAt = getServerTimestamp();
 
-  const [generalData, electronicsData] = await Promise.all([
-    fetchProducts({ limit: 48 }),
-    fetchProducts({ category: "Electronics", limit: 36 }),
+  const category = params.category?.trim() || "";
+  const subCategory = (params.subCategory ?? params.subcategory)?.trim() || "";
+  const brand = params.brand?.trim() || "";
+  const search = params.search?.trim() || "";
+  const sort = params.sort?.trim() || "";
+  const minPriceRaw = params.minPrice?.trim() || "";
+  const maxPriceRaw = params.maxPrice?.trim() || "";
+
+  const minPrice = minPriceRaw ? Number(minPriceRaw) : undefined;
+  const maxPrice = maxPriceRaw ? Number(maxPriceRaw) : undefined;
+  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+
+  const [catalogData, facets] = await Promise.all([
+    getCachedProducts({
+      category: category || undefined,
+      subCategory: subCategory || undefined,
+      brand: brand || undefined,
+      minPrice: minPrice !== undefined && Number.isFinite(minPrice) ? minPrice : undefined,
+      maxPrice: maxPrice !== undefined && Number.isFinite(maxPrice) ? maxPrice : undefined,
+      search: search || undefined,
+      sort: sort || undefined,
+      page,
+      limit: 12,
+    }),
+    getCachedCatalogFacets(),
   ]);
 
-  const seenIds = new Set<string>();
-  const combinedProducts = [...generalData.products, ...electronicsData.products].filter(
-    (product) => {
-      if (seenIds.has(product.id)) return false;
-      seenIds.add(product.id);
-      return true;
-    }
-  );
+  const categoriesList = facets.categories.map((c) => c.name);
 
   return (
     <div className="space-y-6">
@@ -29,9 +63,9 @@ export default async function ProductsPage() {
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight">Products Catalog</h1>
         <p className="mt-2 text-zinc-600 dark:text-zinc-400">
-          Initial products are fetched on the server via ISR (60-second revalidation)
-          from MongoDB ({generalData.pagination.total} total products), with
-          interactive client-side filtering, search, and Route Handler refresh below.
+          Server-filtered and paginated from MongoDB ({catalogData.pagination.total}{" "}
+          matching products), with interactive client-side filtering, cart, and wishlist
+          controls below.
         </p>
       </div>
 
@@ -42,9 +76,18 @@ export default async function ProductsPage() {
           </div>
         }
       >
-        <ProductFilterBridge
-          initialProducts={combinedProducts}
-          totalCatalogCount={generalData.pagination.total}
+        <ProductFilterClient
+          key={JSON.stringify(params)}
+          initialProducts={catalogData.products}
+          serverPagination={catalogData.pagination}
+          categoriesList={categoriesList}
+          initialCategory={category}
+          initialSubCategory={subCategory}
+          initialBrand={brand}
+          initialSearch={search}
+          initialSort={sort}
+          initialMinPrice={minPriceRaw}
+          initialMaxPrice={maxPriceRaw}
         />
       </Suspense>
     </div>

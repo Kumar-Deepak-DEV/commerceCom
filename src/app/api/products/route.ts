@@ -1,6 +1,6 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { verifyAdminRequest } from "@/lib/auth/admin";
+import { getCurrentUser, requireActionAdmin } from "@/lib/auth-helpers";
 import { createProduct, listProducts } from "@/lib/services/product.service";
 import {
   extractZodFieldErrors,
@@ -9,7 +9,7 @@ import {
 
 /**
  * GET /api/products
- * Retrieve products from MongoDB with optional category, subCategory, search, sort, page, and limit.
+ * Public endpoint returning products from MongoDB with optional filters and pagination.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -17,21 +17,46 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get("category") ?? undefined;
     const subCategory =
       searchParams.get("subCategory") ?? searchParams.get("subcategory") ?? undefined;
+    const brand = searchParams.get("brand") ?? undefined;
     const search = searchParams.get("search") ?? undefined;
     const sort = searchParams.get("sort") ?? undefined;
+
+    const rawMinPrice = searchParams.get("minPrice");
+    const rawMaxPrice = searchParams.get("maxPrice");
+    const minPrice = rawMinPrice ? Number(rawMinPrice) : undefined;
+    const maxPrice = rawMaxPrice ? Number(rawMaxPrice) : undefined;
 
     const rawPage = searchParams.get("page");
     const rawLimit = searchParams.get("limit");
     const page = rawPage ? Number.parseInt(rawPage, 10) : 1;
     const limit = rawLimit ? Number.parseInt(rawLimit, 10) : 48;
 
+    let includeInactive = false;
+    if (searchParams.get("includeInactive") === "true") {
+      const currentUser = await getCurrentUser();
+      includeInactive = currentUser?.role === "ADMIN";
+    }
+
+    const rawIds = searchParams.get("ids");
+    const ids = rawIds
+      ? rawIds
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : undefined;
+
     const data = await listProducts({
+      ids,
       category,
       subCategory,
+      brand,
+      minPrice: minPrice !== undefined && Number.isFinite(minPrice) ? minPrice : undefined,
+      maxPrice: maxPrice !== undefined && Number.isFinite(maxPrice) ? maxPrice : undefined,
       search,
       sort,
       page: Number.isFinite(page) && page > 0 ? page : 1,
       limit: Number.isFinite(limit) && limit > 0 ? limit : 48,
+      includeInactive,
     });
 
     return NextResponse.json(data, { status: 200 });
@@ -46,11 +71,11 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/products
- * Create a validated product document in MongoDB (admin authorization required).
+ * Admin-only endpoint to create a validated product document in MongoDB.
  */
 export async function POST(request: NextRequest) {
   try {
-    const auth = await verifyAdminRequest(request);
+    const auth = await requireActionAdmin();
     if (!auth.ok) {
       return NextResponse.json({ error: auth.message }, { status: auth.status });
     }
@@ -85,8 +110,11 @@ export async function POST(request: NextRequest) {
 
     const created = await createProduct(parsed.data);
 
+    revalidatePath("/");
     revalidatePath("/products");
+    revalidatePath("/categories");
     revalidatePath("/admin");
+    revalidatePath("/admin/products");
     revalidateTag("products", { expire: 0 });
 
     return NextResponse.json(created, { status: 201 });

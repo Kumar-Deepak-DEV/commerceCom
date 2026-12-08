@@ -1,6 +1,6 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { verifyAdminRequest } from "@/lib/auth/admin";
+import { getCurrentUser, requireActionAdmin } from "@/lib/auth-helpers";
 import {
   deleteProduct,
   getProductById,
@@ -19,12 +19,15 @@ interface ProductRouteContext {
 
 /**
  * GET /api/products/[id]
- * Retrieve a single product from MongoDB by ID, slug, or legacy numeric ID.
+ * Public endpoint retrieving a single active product (or inactive for ADMIN).
  */
 export async function GET(_request: NextRequest, context: ProductRouteContext) {
   try {
     const { id } = await context.params;
-    const product = await getProductById(id);
+    const currentUser = await getCurrentUser();
+    const product = await getProductById(id, {
+      includeInactive: currentUser?.role === "ADMIN",
+    });
 
     if (!product) {
       return NextResponse.json({ error: "Product not found." }, { status: 404 });
@@ -42,11 +45,11 @@ export async function GET(_request: NextRequest, context: ProductRouteContext) {
 
 /**
  * PUT /api/products/[id]
- * Replace an existing product using validated fields (admin authorization required).
+ * Admin-only endpoint replacing an existing product.
  */
 export async function PUT(request: NextRequest, context: ProductRouteContext) {
   try {
-    const auth = await verifyAdminRequest(request);
+    const auth = await requireActionAdmin();
     if (!auth.ok) {
       return NextResponse.json({ error: auth.message }, { status: auth.status });
     }
@@ -86,10 +89,12 @@ export async function PUT(request: NextRequest, context: ProductRouteContext) {
       return NextResponse.json({ error: "Product not found." }, { status: 404 });
     }
 
+    revalidatePath("/");
     revalidatePath("/products");
     revalidatePath(`/products/${updated.id}`);
     revalidatePath(`/products/${id}`);
     revalidatePath("/admin");
+    revalidatePath("/admin/products");
     revalidateTag("products", { expire: 0 });
 
     return NextResponse.json(updated, { status: 200 });
@@ -104,11 +109,11 @@ export async function PUT(request: NextRequest, context: ProductRouteContext) {
 
 /**
  * PATCH /api/products/[id]
- * Partially update only the supplied product fields (admin authorization required).
+ * Admin-only endpoint partially updating supplied product fields.
  */
 export async function PATCH(request: NextRequest, context: ProductRouteContext) {
   try {
-    const auth = await verifyAdminRequest(request);
+    const auth = await requireActionAdmin();
     if (!auth.ok) {
       return NextResponse.json({ error: auth.message }, { status: auth.status });
     }
@@ -149,10 +154,12 @@ export async function PATCH(request: NextRequest, context: ProductRouteContext) 
       return NextResponse.json({ error: "Product not found." }, { status: 404 });
     }
 
+    revalidatePath("/");
     revalidatePath("/products");
     revalidatePath(`/products/${updated.id}`);
     revalidatePath(`/products/${id}`);
     revalidatePath("/admin");
+    revalidatePath("/admin/products");
     revalidateTag("products", { expire: 0 });
 
     return NextResponse.json(updated, { status: 200 });
@@ -167,25 +174,28 @@ export async function PATCH(request: NextRequest, context: ProductRouteContext) 
 
 /**
  * DELETE /api/products/[id]
- * Delete a product from MongoDB and return 204 No Content without a body.
+ * Admin-only endpoint deleting (or soft-deleting if in existing orders) a product.
+ * Returns 204 No Content without a body.
  */
-export async function DELETE(request: NextRequest, context: ProductRouteContext) {
+export async function DELETE(_request: NextRequest, context: ProductRouteContext) {
   try {
-    const auth = await verifyAdminRequest(request);
+    const auth = await requireActionAdmin();
     if (!auth.ok) {
       return NextResponse.json({ error: auth.message }, { status: auth.status });
     }
 
     const { id } = await context.params;
-    const deleted = await deleteProduct(id);
+    const result = await deleteProduct(id);
 
-    if (!deleted) {
+    if (!result.deleted) {
       return NextResponse.json({ error: "Product not found." }, { status: 404 });
     }
 
+    revalidatePath("/");
     revalidatePath("/products");
     revalidatePath(`/products/${id}`);
     revalidatePath("/admin");
+    revalidatePath("/admin/products");
     revalidateTag("products", { expire: 0 });
 
     return new NextResponse(null, { status: 204 });

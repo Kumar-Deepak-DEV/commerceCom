@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import {
   createProductAction,
   type ProductActionState,
-} from "@/app/admin/actions";
+} from "@/actions/product.actions";
 import {
   productFormSchema,
   type ProductFormValues,
@@ -137,8 +137,8 @@ export default function AddProductForm() {
               <Link href="/products" className="underline hover:no-underline">
                 View in Catalog &rarr;
               </Link>
-              <Link href="/admin" className="underline hover:no-underline">
-                Back to Admin Console &rarr;
+              <Link href="/admin/products" className="underline hover:no-underline">
+                Manage Products &rarr;
               </Link>
             </div>
           )}
@@ -333,7 +333,7 @@ export default function AddProductForm() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
         <Link
-          href="/admin"
+          href="/admin/products"
           className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
           Cancel

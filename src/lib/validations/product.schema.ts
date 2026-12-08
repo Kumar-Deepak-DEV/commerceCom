@@ -75,9 +75,12 @@ export const productApiSchema = z.object({
   description: productDescriptionSchema.optional(),
   price: productPriceSchema,
   category: productCategorySchema.optional(),
+  subCategory: z.string().trim().max(80).optional(),
   stock: productStockSchema.optional(),
   imageUrl: productImageUrlSchema.optional(),
+  images: z.array(productImageUrlSchema).max(6).optional(),
   brand: productBrandSchema.optional(),
+  isActive: z.boolean().optional(),
 });
 
 export type ProductApiInput = z.infer<typeof productApiSchema>;

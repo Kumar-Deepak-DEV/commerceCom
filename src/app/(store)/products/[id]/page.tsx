@@ -2,14 +2,13 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import AddToCartButton from "@/components/AddToCartButton";
 import BackButton from "@/components/BackButton";
 import CollapsibleDetails from "@/components/CollapsibleDetails";
 import ProductApiRefresh from "@/components/ProductApiRefresh";
-import QuantitySelector from "@/components/QuantitySelector";
 import RelatedProducts from "@/components/RelatedProducts";
 import RelatedProductsFallback from "@/components/RelatedProductsFallback";
-import VariantSelector from "@/components/VariantSelector";
+import ProductPurchasePanel from "@/components/store/ProductPurchasePanel";
+import ProductReviewsSection from "@/components/store/ProductReviewsSection";
 import { fetchProductById, fetchProducts, getServerTimestamp } from "@/lib/api";
 
 export const revalidate = 60;
@@ -19,11 +18,11 @@ export const revalidate = 60;
  */
 export async function generateStaticParams() {
   const [featured, electronics] = await Promise.all([
-    fetchProducts({ limit: 5 }),
-    fetchProducts({ category: "Electronics", limit: 3 }),
+    fetchProducts({ limit: 8 }),
+    fetchProducts({ category: "Electronics", limit: 4 }),
   ]);
 
-  const ids = new Set<string>(["7", "101", "124", "202"]);
+  const ids = new Set<string>();
   for (const product of [...featured.products, ...electronics.products]) {
     ids.add(product.id);
   }
@@ -56,7 +55,7 @@ export default async function ProductDetailsPage({
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
           {product.brand} &bull; {product.category}
           {product.subCategory ? ` / ${product.subCategory}` : ""} &bull; ★{" "}
-          {product.rating.toFixed(1)} / 5.0
+          {product.rating.toFixed(1)} / 5.0 ({product.reviewCount ?? 0} reviews)
         </p>
       </div>
 
@@ -80,15 +79,21 @@ export default async function ProductDetailsPage({
           ))}
         </div>
 
-        {/* Server-rendered summary + isolated Client Components */}
+        {/* Server-rendered summary + interactive Client Components */}
         <div className="flex flex-col justify-between space-y-6">
           <div className="space-y-4">
             <div className="flex items-baseline justify-between">
               <p className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
                 ${product.price}
               </p>
-              <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                {product.stock} units in stock
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                  product.stock > 0
+                    ? "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                    : "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300"
+                }`}
+              >
+                {product.stock > 0 ? `${product.stock} units in stock` : "Out of Stock"}
               </span>
             </div>
 
@@ -96,25 +101,14 @@ export default async function ProductDetailsPage({
               {product.description}
             </p>
 
-            <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
-              <VariantSelector
-                variants={product.variants}
-                basePrice={product.price}
-              />
-            </div>
-
-            <div className="pt-2">
-              <QuantitySelector maxStock={product.stock} />
-            </div>
-
-            <div className="pt-2">
-              <AddToCartButton
-                productId={product.id}
-                productName={product.name}
-                price={product.price}
-                stock={product.stock}
-              />
-            </div>
+            <ProductPurchasePanel
+              productId={product.id}
+              productName={product.name}
+              basePrice={product.price}
+              image={product.images[0]}
+              totalStock={product.stock}
+              variants={product.variants}
+            />
 
             <ProductApiRefresh
               productId={product.id}
@@ -130,12 +124,6 @@ export default async function ProductDetailsPage({
               className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
             >
               All Products
-            </Link>
-            <Link
-              href={`/admin/products/${product.id}/edit`}
-              className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              Edit / Delete in Admin
             </Link>
           </div>
         </div>
@@ -173,6 +161,15 @@ export default async function ProductDetailsPage({
           </div>
         </dl>
       </CollapsibleDetails>
+
+      {/* Verified-buyer Reviews behind Suspense */}
+      <Suspense
+        fallback={
+          <div className="h-40 animate-pulse rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900" />
+        }
+      >
+        <ProductReviewsSection productId={product.id} />
+      </Suspense>
 
       {/* Independent slower section streamed behind a Suspense boundary */}
       <Suspense fallback={<RelatedProductsFallback />}>

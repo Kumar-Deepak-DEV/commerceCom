@@ -20,6 +20,7 @@ export interface Product {
   images: string[];
   stock: number;
   variants: ProductVariant[];
+  isActive?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
