@@ -162,8 +162,12 @@ app.get("/products/:id", (req, res) => {
   return res.json(product);
 });
 
-app.listen(PORT, () => {
-  console.log(
-    `Express API running at http://127.0.0.1:${PORT} (${catalog.length} products)`
-  );
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(
+      `Express API running at http://127.0.0.1:${PORT} (${catalog.length} products)`
+    );
+  });
+}
+
+export default app;
