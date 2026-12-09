@@ -17,17 +17,25 @@ export const revalidate = 60;
  * Pre-generate a selected set of product detail pages at build time (SSG + ISR).
  */
 export async function generateStaticParams() {
-  const [featured, electronics] = await Promise.all([
-    fetchProducts({ limit: 8 }),
-    fetchProducts({ category: "Electronics", limit: 4 }),
-  ]);
+  try {
+    const [featured, electronics] = await Promise.all([
+      fetchProducts({ limit: 8 }),
+      fetchProducts({ category: "Electronics", limit: 4 }),
+    ]);
 
-  const ids = new Set<string>();
-  for (const product of [...featured.products, ...electronics.products]) {
-    ids.add(product.id);
+    const ids = new Set<string>();
+    for (const product of [...featured.products, ...electronics.products]) {
+      ids.add(product.id);
+    }
+
+    return Array.from(ids).map((id) => ({ id }));
+  } catch (error) {
+    console.warn(
+      "Skipping static product param pre-generation during build:",
+      error instanceof Error ? error.message : String(error)
+    );
+    return [];
   }
-
-  return Array.from(ids).map((id) => ({ id }));
 }
 
 export default async function ProductDetailsPage({

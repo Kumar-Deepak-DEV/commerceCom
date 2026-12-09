@@ -420,7 +420,26 @@ export async function deleteProduct(
   return { deleted: true, softDeleted: false };
 }
 
-export const getCachedProducts = unstable_cache(
+/**
+ * Run a read query safely during `next build` when MongoDB may not yet be reachable,
+ * while always throwing real errors at runtime.
+ */
+async function withBuildFallback<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (process.env.NEXT_PHASE === "phase-production-build") {
+      console.warn(
+        "Build-time MongoDB query failed; using empty fallback so ISR populates at runtime:",
+        error instanceof Error ? error.message : String(error)
+      );
+      return fallback;
+    }
+    throw error;
+  }
+}
+
+const cachedProductsQuery = unstable_cache(
   async (params: ProductQueryParams = {}) => listProducts(params),
   ["products-list"],
   {
@@ -429,7 +448,7 @@ export const getCachedProducts = unstable_cache(
   }
 );
 
-export const getCachedProductById = unstable_cache(
+const cachedProductByIdQuery = unstable_cache(
   async (id: string) => getProductById(id),
   ["product-detail"],
   {
@@ -438,7 +457,7 @@ export const getCachedProductById = unstable_cache(
   }
 );
 
-export const getCachedCatalogFacets = unstable_cache(
+const cachedCatalogFacetsQuery = unstable_cache(
   async () => getCatalogFacets(),
   ["catalog-facets"],
   {
@@ -446,3 +465,30 @@ export const getCachedCatalogFacets = unstable_cache(
     tags: ["products"],
   }
 );
+
+export async function getCachedProducts(
+  params: ProductQueryParams = {}
+): Promise<ProductsApiResponse> {
+  return withBuildFallback(() => cachedProductsQuery(params), {
+    products: [],
+    pagination: {
+      page: params.page ?? 1,
+      limit: params.limit ?? 24,
+      total: 0,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPrevPage: false,
+    },
+  });
+}
+
+export async function getCachedProductById(id: string): Promise<Product | null> {
+  return withBuildFallback(() => cachedProductByIdQuery(id), null);
+}
+
+export async function getCachedCatalogFacets(): Promise<CatalogFacets> {
+  return withBuildFallback(() => cachedCatalogFacetsQuery(), {
+    categories: [],
+    brands: [],
+  });
+}
